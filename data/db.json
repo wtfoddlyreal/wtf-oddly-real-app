@@ -1,0 +1,78 @@
+{
+  "mysteries": [
+    {
+      "id": "gloria-ramirez",
+      "title": "The Woman Who Made a Hospital Staff Collapse",
+      "date": "1994-02-19",
+      "year": 1994,
+      "location": "Riverside, California",
+      "status": "Cause disputed",
+      "summary": "A 31-year-old patient arrived critically ill. Within minutes, several hospital workers became sick too. Witnesses reported an unusual sheen on her skin and a strange odor around her.",
+      "videoUrl": "https://www.youtube.com/@wtfoddlyreal"
+    },
+    {
+      "id": "mary-celeste",
+      "title": "The Ship That Was Found Empty",
+      "date": "1872-12-04",
+      "year": 1872,
+      "location": "Atlantic Ocean",
+      "status": "Unsolved",
+      "summary": "The Mary Celeste was discovered adrift with its cargo largely intact but its crew missing. The disappearance remains one of maritime history’s strangest mysteries.",
+      "videoUrl": "https://www.youtube.com/@wtfoddlyreal"
+    },
+    {
+      "id": "dyatlov",
+      "title": "The Hikers Who Left Their Tent",
+      "date": "1959-02-02",
+      "year": 1959,
+      "location": "Ural Mountains",
+      "status": "Cause debated",
+      "summary": "A group of hikers died after abandoning their tent in winter conditions. Later investigations produced competing explanations for the tragedy.",
+      "videoUrl": "https://www.youtube.com/@wtfoddlyreal"
+    },
+    {
+      "id": "wow-signal",
+      "title": "The Signal That Lasted 72 Seconds",
+      "date": "1977-08-15",
+      "year": 1977,
+      "location": "Ohio, USA",
+      "status": "Unexplained",
+      "summary": "A radio telescope detected a remarkably strong, narrowband signal that lasted 72 seconds. It was never conclusively detected again.",
+      "videoUrl": "https://www.youtube.com/@wtfoddlyreal"
+    }
+  ],
+  "theories": [
+    {
+      "id": "t1",
+      "mysteryId": "gloria-ramirez",
+      "text": "A chemical reaction or contamination could have caused a chain reaction in the ER.",
+      "name": "Anonymous",
+      "votes": 17,
+      "createdAt": "2026-08-21T20:00:00Z"
+    },
+    {
+      "id": "t2",
+      "mysteryId": "gloria-ramirez",
+      "text": "There may have been an environmental factor nobody identified at the time.",
+      "name": "Anonymous",
+      "votes": 11,
+      "createdAt": "2026-08-21T20:05:00Z"
+    }
+  ],
+  "suggestions": [
+    {
+      "id": "s1",
+      "text": "What really happened at Dyatlov Pass?",
+      "votes": 12,
+      "createdAt": "2026-08-21T20:00:00Z"
+    },
+    {
+      "id": "s2",
+      "text": "Strangest unsolved 911 calls",
+      "votes": 8,
+      "createdAt": "2026-08-21T20:10:00Z"
+    }
+  ],
+  "polls": {},
+  "streaks": {}
+}
