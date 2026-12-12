@@ -1,0 +1,1 @@
+V4.1 preview: original background, left account drawer, header avatar. Existing V4 functionality retained. XP, public profiles, chat, roles and full translations NOT implemented. No live deployment or database test performed. Use only for local preview.

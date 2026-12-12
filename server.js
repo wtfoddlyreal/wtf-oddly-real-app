@@ -1,3 +1,4 @@
+import { createYoutubeSync } from './youtube-sync.js';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -68,7 +69,7 @@ async function getSupabaseUser(req,res){
 }
 async function getProfile(userId){
   if(!supabaseConfigured) return null;
-  const r=await sbServiceFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,username,created_at,current_streak,best_streak,last_checkin`);
+  const r=await sbServiceFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,username,created_at,current_streak,best_streak,last_checkin,avatar_url,bio,preferred_language`);
   if(!r.ok) return null; const rows=await r.json(); return rows[0]||null;
 }
 async function ensureProfile(user){
@@ -117,7 +118,7 @@ app.get('/api/auth/me',async(req,res)=>{
 app.patch('/api/profile',async(req,res)=>{
   if(!supabaseConfigured)return res.status(503).json({error:'Accounts are not configured yet.'});
   const user=await getSupabaseUser(req,res);if(!user)return res.status(401).json({error:'Sign in first.'});const username=safeText(req.body.username,24).replace(/[^a-zA-Z0-9_\-]/g,'');if(username.length<3)return res.status(400).json({error:'Username must be at least 3 characters.'});
-  const r=await sbServiceFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}`,{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({username})});const body=await r.json().catch(()=>({}));if(!r.ok)return res.status(r.status).json({error:body.message||'Could not update profile.'});res.json({profile:body[0]||null});
+  const r=await sbServiceFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}`,{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({username,...(typeof req.body.bio==='string'?{bio:safeText(req.body.bio,500)}:{}),...(['en','de','tr'].includes(req.body.preferred_language)?{preferred_language:req.body.preferred_language}:{})})});const body=await r.json().catch(()=>({}));if(!r.ok)return res.status(r.status).json({error:body.message||'Could not update profile.'});res.json({profile:body[0]||null});
 });
 app.post('/api/streak/checkin',async(req,res)=>{
   if(supabaseConfigured){
@@ -130,5 +131,72 @@ app.post('/api/streak/checkin',async(req,res)=>{
   const db=load();const uid=safeText(req.body.userId,100);if(!uid)return res.status(400).json({error:'userId required'});const d=today();let s=db.streaks[uid]||{current:0,last:'',best:0};if(s.last!==d){const diff=s.last?Math.round((Date.parse(d)-Date.parse(s.last))/86400000):999;s.current=(s.last&&diff===1)?s.current+1:1;s.best=Math.max(s.best,s.current);s.last=d;db.streaks[uid]=s;save(db);}res.json({mode:'guest',streak:s.current,best:s.best});
 });
 
+// V4: server-side authorization; never trust client role claims.
+async function isAdmin(user){
+  if(!user?.id || !user.email_confirmed_at) return false;
+  const r=await sbServiceFetch(`/rest/v1/app_admins?user_id=eq.${encodeURIComponent(user.id)}&select=user_id`);
+  return r.ok && (await r.json()).length===1;
+}
+app.get('/api/admin/status',async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  const user=await getSupabaseUser(req,res); const admin=await isAdmin(user); res.json({admin,role:admin?(process.env.ADMIN_EMAIL && user.email?.toLowerCase()===process.env.ADMIN_EMAIL.toLowerCase()?'founder':'admin'):'member'});
+});
+const youtubeSync=createYoutubeSync(sbServiceFetch);
+app.post('/api/admin/youtube-sync',async(req,res)=>{try{const user=await getSupabaseUser(req,res);if(!await isAdmin(user))return res.sendStatus(403);if(!supabaseConfigured||!youtubeSync.configured())return res.status(503).json({error:'YouTube sync not configured'});res.json(await youtubeSync.sync());}catch(e){res.status(502).json({error:e.message});}});
+app.get('/api/videos',async(req,res)=>{
+  if(!supabaseConfigured)return res.status(503).json({error:'Not configured'});
+  const r=await sbServiceFetch('/rest/v1/videos?published=eq.true&select=id,title,description,title_de,title_tr,description_de,description_tr,youtube_id,youtube_url,mystery_id,youtube_published_at,thumbnail_url&order=youtube_published_at.desc.nullslast,created_at.desc');
+  if(!r.ok)return res.status(502).json({error:'Could not load videos'});
+  res.json({videos:await r.json()});
+});
+function youtubeId(value){
+  try {const u=new URL(value);if(u.protocol!=='https:')return null;
+  const parts=u.pathname.split('/');const id=u.hostname==='youtu.be'?parts[1]:['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)?(u.pathname==='/watch'?u.searchParams.get('v'):['shorts','embed'].includes(parts[1])?parts[2]:null):null;
+  return /^[A-Za-z0-9_-]{11}$/.test(id||'')?id:null;}catch{return null;}
+}
+app.post('/api/admin/videos',async(req,res)=>{
+  const user=await getSupabaseUser(req,res);
+  if(!await isAdmin(user))return res.status(403).json({error:'Admin access required'});
+  const id=youtubeId(req.body.youtube_url), title=safeText(req.body.title,200);
+  if(!id||!title)return res.status(400).json({error:'Valid YouTube URL and title required'});
+  const video={title,youtube_id:id,youtube_url:`https://www.youtube.com/watch?v=${id}`,published:req.body.published===true};
+  for(const key of ['title_de','title_tr','description','description_de','description_tr'])video[key]=safeText(req.body[key],key.startsWith('title')?200:5000);
+  const r=await sbServiceFetch('/rest/v1/videos',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(video)});
+  if(!r.ok)return res.status(502).json({error:'Could not save video'});
+  res.status(201).json({video:(await r.json())[0]});
+});
+app.post('/api/avatar',express.raw({type:['image/jpeg','image/png','image/webp'],limit:'2mb'}),async(req,res)=>{
+ const user=await getSupabaseUser(req,res);if(!user)return res.sendStatus(401);
+ const b=req.body;const type=req.get('content-type');if(!Buffer.isBuffer(b)||!b.length)return res.sendStatus(400);
+ const valid=type==='image/jpeg'?b[0]===255&&b[1]===216:type==='image/png'?b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):type==='image/webp'&&b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP';if(!valid)return res.sendStatus(400);
+ const key=user.id+'/avatar';const r=await sbServiceFetch('/storage/v1/object/avatars/'+key,{method:'POST',headers:{'Content-Type':type,'x-upsert':'true'},body:b});if(!r.ok)return res.sendStatus(502);
+ const q=await sbServiceFetch('/rest/v1/profiles?id=eq.'+user.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({avatar_url:key})});if(!q.ok)return res.sendStatus(502);res.json({ok:true});
+});
+app.get('/api/avatar',async(req,res)=>{const user=await getSupabaseUser(req,res);if(!user)return res.sendStatus(401);const r=await sbServiceFetch('/storage/v1/object/authenticated/avatars/'+user.id+'/avatar');if(!r.ok)return res.sendStatus(404);const type=r.headers.get('content-type');if(!['image/jpeg','image/png','image/webp'].includes(type))return res.sendStatus(415);res.set({'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).send(Buffer.from(await r.arrayBuffer()));});
+
+const xpRoles={chat_moderator:6000,moderator:12000,content_manager:20000,admin:35000};
+function xpRoute(fn){return async(req,res)=>{res.set('Cache-Control','no-store');try{await fn(req,res)}catch(e){console.error('XP:',e.message);res.status(502).json({error:'XP service unavailable'});}}}
+async function xpRead(path){const r=await sbServiceFetch(path);if(!r.ok)throw Error('XP read '+r.status);return r.json()}
+async function xpAward(id,key,points){const r=await sbServiceFetch('/rest/v1/xp_events?on_conflict=user_id,event_key',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates'},body:JSON.stringify({user_id:id,event_key:key,points})});if(!r.ok)throw Error('XP award '+r.status)}
+async function xpTotal(id){return Number((await xpRead('/rest/v1/xp_totals?user_id=eq.'+id+'&select=xp'))[0]?.xp||0)}
+app.get('/api/xp',xpRoute(async(req,res)=>{const user=await getSupabaseUser(req,res);if(!user)return res.json({member:false});const p=await ensureProfile(user);if(user.email_confirmed_at){await xpAward(user.id,'verified_account',100);await xpAward(user.id,'daily:'+today(),10);if(p?.avatar_url&&p?.bio?.trim())await xpAward(user.id,'profile_complete',50)}const xp=await xpTotal(user.id);const application=(await xpRead('/rest/v1/team_applications?user_id=eq.'+user.id+'&select=requested_role,status'))[0]||null;res.json({member:true,xp,application,verified:!!user.email_confirmed_at})}));
+app.get('/api/xp/leaderboard',xpRoute(async(req,res)=>{const rows=await xpRead('/rest/v1/xp_totals?select=user_id,xp&order=xp.desc,user_id.asc&limit=20');const ids=rows.map(r=>r.user_id);const profiles=ids.length?await xpRead('/rest/v1/profiles?select=id,username&id=in.('+ids.join(',')+')'):[];res.json(rows.map(r=>({username:profiles.find(p=>p.id===r.user_id)?.username||'WTF User',xp:Number(r.xp)})))}));
+app.post('/api/xp/apply',xpRoute(async(req,res)=>{const user=await getSupabaseUser(req,res);if(!user?.email_confirmed_at)return res.sendStatus(401);const role=req.body.role;if(!Object.hasOwn(xpRoles,role)||await xpTotal(user.id)<xpRoles[role])return res.sendStatus(403);const r=await sbServiceFetch('/rest/v1/team_applications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:user.id,requested_role:role,message:String(req.body.message||'').trim().slice(0,1000)})});if(r.status===409)return res.status(409).json({error:'Application already exists'});if(!r.ok)throw Error('Application '+r.status);res.json({ok:true})}));
+async function xpFounder(req,res){const u=await getSupabaseUser(req,res);return !!(u&&process.env.ADMIN_EMAIL&&u.email?.toLowerCase()===process.env.ADMIN_EMAIL.toLowerCase()&&await isAdmin(u))}
+app.get('/api/xp/applications',xpRoute(async(req,res)=>{if(!await xpFounder(req,res))return res.sendStatus(403);const rows=await xpRead('/rest/v1/team_applications?select=*&order=created_at.desc&limit=100');res.json(await Promise.all(rows.map(async r=>({...r,username:(await getProfile(r.user_id))?.username,xp:await xpTotal(r.user_id)}))))}));
+app.post('/api/xp/review',xpRoute(async(req,res)=>{if(!await xpFounder(req,res))return res.sendStatus(403);const {id,status}=req.body;if(!/^[0-9a-f-]{36}$/i.test(id)||!['accepted','rejected'].includes(status))return res.sendStatus(400);const r=await sbServiceFetch('/rest/v1/team_applications?user_id=eq.'+id+'&status=eq.pending',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});if(!r.ok)throw Error('Review '+r.status);res.json({ok:true})}));
+
+// Community endpoints: private reports, authenticated chat, founder-only review.
+const communityLimits=new Map();
+function limited(key,ms){const now=Date.now();for(const [k,v] of communityLimits)if(v<=now)communityLimits.delete(k);if(communityLimits.has(key))return true;communityLimits.set(key,now+ms);return false}
+async function communityWrite(table,method,body){const r=await sbServiceFetch('/rest/v1/'+table,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('Community write '+r.status)}
+app.post('/api/community/report',xpRoute(async(req,res)=>{const target=safeText(req.body.target,80),message=safeText(req.body.message,3000);if(!target||message.length<10)return res.sendStatus(400);if(limited('report:'+req.ip,60000))return res.sendStatus(429);await communityWrite('community_reports','POST',{target,message});res.json({ok:true})}));
+app.get('/api/community/reports',xpRoute(async(req,res)=>{if(!await xpFounder(req,res))return res.sendStatus(403);res.json(await xpRead('/rest/v1/community_reports?select=*&order=created_at.desc&limit=100'))}));
+app.post('/api/community/review',xpRoute(async(req,res)=>{if(!await xpFounder(req,res))return res.sendStatus(403);const {id,status}=req.body;if(!/^[0-9a-f-]{36}$/i.test(id)||!['reviewing','closed'].includes(status))return res.sendStatus(400);await communityWrite('community_reports?id=eq.'+id,'PATCH',{status});res.json({ok:true})}));
+app.get('/api/community/chat',xpRoute(async(req,res)=>{const rows=await xpRead('/rest/v1/community_chat?select=id,user_id,message,created_at&order=created_at.desc&limit=50');const ids=[...new Set(rows.map(r=>r.user_id))];const profiles=ids.length?await xpRead('/rest/v1/profiles?select=id,username&id=in.('+ids.join(',')+')'):[];res.json(rows.reverse().map(r=>({id:r.id,message:r.message,username:profiles.find(p=>p.id===r.user_id)?.username||'WTF User'})))}));
+app.post('/api/community/chat',xpRoute(async(req,res)=>{const u=await getSupabaseUser(req,res);if(!u?.email_confirmed_at)return res.sendStatus(401);const message=safeText(req.body.message,500);if(!message)return res.sendStatus(400);if(limited('chat:'+u.id,3000))return res.sendStatus(429);await communityWrite('community_chat','POST',{user_id:u.id,message});res.json({ok:true})}));
+app.post('/api/community/delete',xpRoute(async(req,res)=>{if(!await xpFounder(req,res))return res.sendStatus(403);const id=req.body.id;if(!/^[0-9a-f-]{36}$/i.test(id))return res.sendStatus(400);await communityWrite('community_chat?id=eq.'+id,'DELETE',{});res.json({ok:true})}));
 app.get('/{*splat}',(req,res)=>res.sendFile(path.join(publicDir,'index.html')));
 app.listen(process.env.PORT||8080,()=>console.log('WTF Oddly Real listening on http://localhost:'+(process.env.PORT||8080)));
+
+if(supabaseConfigured && youtubeSync.configured()){const tick=()=>youtubeSync.sync().then(r=>console.log('YouTube sync:',r.imported)).catch(e=>console.error('YouTube sync:',e.message));setTimeout(tick,5000);setInterval(tick,30*60*1000).unref();}

@@ -1,0 +1,4 @@
+CMD Ctrl+C. public klasörünü ve youtube-sync.js dosyasını yedekle. ZIP içeriğini V4.2 ana klasörüne kopyala. .env dosyasını değiştirme.
+node --env-file=.env server.js
+Tarayıcı Ctrl+F5. Arşiv, filtre, dil ve video oynatmayı test et.
+Otomatik çeviri isteğe bağlıdır: Google Cloud Translation API etkinleştirilmiş, yalnız bu API ile sınırlı ayrı anahtar ve gerekli faturalandırma ayarı gerekir. Ücret oluşabilir. Onaydan sonra .env dosyasına TRANSLATION_API_KEY eklenir. Mevcut YouTube anahtarı kullanılmaz. Çeviri alanları Supabase'e kaydedilir. Canlı API testi yapılmadı. Kullanıcıların serbest metinleri otomatik çevrilmez.

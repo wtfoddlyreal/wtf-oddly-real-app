@@ -1,0 +1,11 @@
+1. V4.1 klasorunu yerelde V4.2 adiyla kopyala (data ve .env dahil, paylasma).
+2. Bu paketi yeni klasore ac, kaynak dosyalarini degistir. .env ve data korunur.
+3. Supabase SQL Editor'de V42-migration.sql calistir. Hata varsa dur; kayit silme.
+4. Google Cloud'da YouTube Data API v3 etkinlestir, API anahtarini bu API ile sinirla.
+5. .env dosyasina YOUTUBE_API_KEY ve YOUTUBE_CHANNEL_ID (UC ile baslayan kanal ID) ekle.
+6. V4.1 sunucusunu Ctrl+C ile durdur. V4.2 klasorunde npm ci ve node --env-file=.env server.js calistir.
+7. localhost:8080, Ctrl+F5, Founder paneli, YouTube synchronisieren.
+Otomatik aktarim baslangicta ve 30 dakikada bir calisir (sunucu acikken).
+Mevcut video kayitlari degistirilmez, gizli kayitlar yeniden yayinlanmaz. Yeni public videolar eklenir.
+Mevcut videolarin metadata guncellemesi, silme/gizleme paneli ve kaldirilan YouTube videolarinin otomatik gizlenmesi bu surumde yoktur.
+Canli API ve Supabase testi gereklidir.

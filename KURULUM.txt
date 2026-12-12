@@ -1,0 +1,6 @@
+1. Supabase mevcut SQL sekmesinde community.sql içeriğini çalıştır.
+2. CMD Ctrl+C. Eski server.js yedekle, yenisiyle değiştir.
+3. public/community.js dosyasını public klasörüne kopyala.
+4. index.html sonunda </body> önüne ayrı satır olarak <script src="/community.js?v=1"></script> ekle.
+5. node --env-file=.env server.js ve tarayıcı Ctrl+F5.
+Önizleme: sohbet 5 saniyede yenilenir. Şikayet kaydında gönderen ID yoktur; altyapı logları anonimlik garantisi vermez. Founder erişimi mevcut ADMIN_EMAIL ve app_admins kontrolüne bağlıdır. Henüz ban, filtre, ek dosya, takip kodu, logo ve rütbe sıralaması yoktur. Canlı bağlantı testi yapılmadı.
