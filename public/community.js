@@ -36,5 +36,18 @@ function report(){const d=e('dialog');d.style.cssText='background:#14120f;color:
 body.append(messages,input,button(t(2),async()=>{await call('chat',{message:input.value});input.value='';await refresh()}),button(t(3),report));
 function mountReports(){const area=document.querySelector('#founderArea details');if(!founder||!area||area.querySelector('#privateReports'))return;const panel=e('details');panel.id='privateReports';const list=e('div');list.style.cssText='max-height:350px;overflow:auto;overflow-wrap:anywhere';async function load(){try{const rows=await call('reports');list.replaceChildren();if(!rows.length)list.append(e('p',t(12)));for(const r of rows){const p=e('div');p.append(e('p',r.target+' — '+r.message+' ['+r.status+']'));for(const [s,i] of [['reviewing',7],['closed',8]])p.append(button(t(i),async()=>{await call('review',{id:r.id,status:s});await load()}));list.append(p)}}catch(err){list.textContent=err.message}}panel.append(e('summary',t(6)),button(t(13),load),list);panel.addEventListener('toggle',()=>{if(panel.open)load()});area.append(panel)}
 async function status(){try{const r=await fetch('/api/admin/status',{cache:'no-store'});founder=r.ok&&(await r.json()).role==='founder'}catch{founder=false}if(!founder)document.getElementById('privateReports')?.remove();else mountReports()}
+picker.addEventListener('change',()=>{
+  heading.textContent=t(0);
+  bubble.title=t(0);
+  bubble.setAttribute('aria-label',t(0));
+  close.setAttribute('aria-label',t(8));
+  input.placeholder=t(1);
+  const buttons=body.querySelectorAll(':scope > button');
+  if(buttons[0])buttons[0].textContent=t(2);
+  if(buttons[1])buttons[1].textContent=t(3);
+  document.getElementById('privateReports')?.remove();
+  if(founder)mountReports();
+  refresh();
+});
 status();refresh();new MutationObserver(()=>{if(founder)mountReports()}).observe(document.body,{childList:true,subtree:true});setInterval(()=>{status();refresh()},5000);
 })();
