@@ -18,3 +18,62 @@ const mysteryTranslations={
 'wow-signal':{tr:['72 Saniye Süren Sinyal','Bir radyo teleskobu 72 saniye süren güçlü, dar bantlı bir sinyal tespit etti. Sinyal bir daha kesin olarak tespit edilemedi.','Ohio, ABD','Açıklanamadı'],de:['Das Signal, das 72 Sekunden dauerte','Ein Radioteleskop registrierte ein starkes schmalbandiges Signal von 72 Sekunden Dauer. Es wurde nie wieder eindeutig nachgewiesen.','Ohio, USA','Ungeklärt']},
 'gloria-ramirez':{tr:['Hastane Personelinin Fenalaşmasına Neden Olan Kadın','31 yaşındaki bir hasta ağır durumda hastaneye geldi. Dakikalar içinde bazı çalışanlar da fenalaştı. Tanıklar cildinde alışılmadık bir parlaklık ve çevresinde tuhaf bir koku bildirdi.','Riverside, Kaliforniya','Nedeni tartışmalı'],de:['Die Frau, bei der Krankenhauspersonal zusammenbrach','Eine 31-jährige Patientin kam in kritischem Zustand ins Krankenhaus. Innerhalb weniger Minuten erkrankten auch mehrere Mitarbeiter. Zeugen berichteten von einem ungewöhnlichen Glanz ihrer Haut und einem seltsamen Geruch.','Riverside, Kalifornien','Ursache umstritten']}};
 function localizeMystery(){const m=state.mystery;if(!m)return;const values=mysteryTranslations[m.id]?.[lang]||[m.title,m.summary,m.location,m.status];['title','summary','location','status'].forEach((id,i)=>document.getElementById(id).textContent=values[i])}
+// Russian language support
+langs.ru = [
+  'Профиль',
+  'Биография',
+  'Сохранить профиль',
+  'Выйти',
+  'Видеотека',
+  'Панель администратора',
+  'Опубликовать видео',
+  'Ссылка на YouTube',
+  'Загадка дня',
+  'Идеи сообщества',
+  'Какая у вас теория?',
+  'Опрос дня',
+  'Другие видео'
+];
+
+archiveWords.ru = [
+  'Поиск видео',
+  'Показать ещё',
+  'Все видео',
+  'Перевод недоступен'
+];
+
+categoryNames.ru = [
+  'Все',
+  'Загадки',
+  'Реальные преступления',
+  'Ужасы и триллеры',
+  'Интересные факты'
+];
+
+mysteryTranslations['dyatlov'].ru = [
+  'Туристы, покинувшие свою палатку',
+  'Группа туристов погибла после того, как покинула палатку в зимних условиях. Последующие расследования предложили различные объяснения.',
+  'Уральские горы',
+  'Причина спорна'
+];
+
+mysteryTranslations['mary-celeste'].ru = [
+  'Корабль, найденный без экипажа',
+  'Корабль «Мэри Селест» был обнаружен дрейфующим с практически нетронутым грузом, но без экипажа. Исчезновение остаётся одной из самых странных загадок морской истории.',
+  'Атлантический океан',
+  'Не раскрыто'
+];
+
+mysteryTranslations['wow-signal'].ru = [
+  'Сигнал, длившийся 72 секунды',
+  'Радиотелескоп зарегистрировал мощный узкополосный сигнал продолжительностью 72 секунды. Повторно обнаружить его не удалось.',
+  'Огайо, США',
+  'Не объяснено'
+];
+
+mysteryTranslations['gloria-ramirez'].ru = [
+  'Женщина, из-за которой медперсоналу стало плохо',
+  '31-летняя пациентка поступила в больницу в критическом состоянии. Через несколько минут нескольким сотрудникам тоже стало плохо. Свидетели сообщили о необычном блеске её кожи и странном запахе.',
+  'Риверсайд, Калифорния',
+  'Причина спорна'
+];
