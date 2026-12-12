@@ -118,7 +118,7 @@ app.get('/api/auth/me',async(req,res)=>{
 app.patch('/api/profile',async(req,res)=>{
   if(!supabaseConfigured)return res.status(503).json({error:'Accounts are not configured yet.'});
   const user=await getSupabaseUser(req,res);if(!user)return res.status(401).json({error:'Sign in first.'});const username=safeText(req.body.username,24).replace(/[^a-zA-Z0-9_\-]/g,'');if(username.length<3)return res.status(400).json({error:'Username must be at least 3 characters.'});
-  const r=await sbServiceFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}`,{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({username,...(typeof req.body.bio==='string'?{bio:safeText(req.body.bio,500)}:{}),...(['en','de','tr'].includes(req.body.preferred_language)?{preferred_language:req.body.preferred_language}:{})})});const body=await r.json().catch(()=>({}));if(!r.ok)return res.status(r.status).json({error:body.message||'Could not update profile.'});res.json({profile:body[0]||null});
+  const r=await sbServiceFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}`,{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({username,...(typeof req.body.bio==='string'?{bio:safeText(req.body.bio,500)}:{}),...(['en','de','tr','ru'].includes(req.body.preferred_language)?{preferred_language:req.body.preferred_language}:{})})});const body=await r.json().catch(()=>({}));if(!r.ok)return res.status(r.status).json({error:body.message||'Could not update profile.'});res.json({profile:body[0]||null});
 });
 app.post('/api/streak/checkin',async(req,res)=>{
   if(supabaseConfigured){
@@ -145,7 +145,7 @@ const youtubeSync=createYoutubeSync(sbServiceFetch);
 app.post('/api/admin/youtube-sync',async(req,res)=>{try{const user=await getSupabaseUser(req,res);if(!await isAdmin(user))return res.sendStatus(403);if(!supabaseConfigured||!youtubeSync.configured())return res.status(503).json({error:'YouTube sync not configured'});res.json(await youtubeSync.sync());}catch(e){res.status(502).json({error:e.message});}});
 app.get('/api/videos',async(req,res)=>{
   if(!supabaseConfigured)return res.status(503).json({error:'Not configured'});
-  const r=await sbServiceFetch('/rest/v1/videos?published=eq.true&select=id,title,description,title_de,title_tr,description_de,description_tr,youtube_id,youtube_url,mystery_id,youtube_published_at,thumbnail_url&order=youtube_published_at.desc.nullslast,created_at.desc');
+  const r=await sbServiceFetch('/rest/v1/videos?published=eq.true&select=id,title,description,title_de,title_tr,title_ru,description_de,description_tr,description_ru,youtube_id,youtube_url,mystery_id,youtube_published_at,thumbnail_url&order=youtube_published_at.desc.nullslast,created_at.desc');
   if(!r.ok)return res.status(502).json({error:'Could not load videos'});
   res.json({videos:await r.json()});
 });
@@ -160,7 +160,7 @@ app.post('/api/admin/videos',async(req,res)=>{
   const id=youtubeId(req.body.youtube_url), title=safeText(req.body.title,200);
   if(!id||!title)return res.status(400).json({error:'Valid YouTube URL and title required'});
   const video={title,youtube_id:id,youtube_url:`https://www.youtube.com/watch?v=${id}`,published:req.body.published===true};
-  for(const key of ['title_de','title_tr','description','description_de','description_tr'])video[key]=safeText(req.body[key],key.startsWith('title')?200:5000);
+  for(const key of ['title_de','title_tr','title_ru','description','description_de','description_tr','description_ru'])video[key]=safeText(req.body[key],key.startsWith('title')?200:5000);
   const r=await sbServiceFetch('/rest/v1/videos',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(video)});
   if(!r.ok)return res.status(502).json({error:'Could not save video'});
   res.status(201).json({video:(await r.json())[0]});
