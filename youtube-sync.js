@@ -26,7 +26,7 @@ export function createYoutubeSync(sbServiceFetch) {
   }
   let translated=0;
   if(process.env.TRANSLATION_API_KEY){
-   for(const target of ['tr','de']){
+   for(const target of ['tr','de','ru']){
     const fields=['title_'+target,'description_'+target];
     const r=await sbServiceFetch('/rest/v1/videos?published=eq.true&select=id,title,description,'+fields.join(',')+'&or=(and(title.not.is.null, title.neq.,or(title_'+target+'.is.null,title_'+target+'.eq.)),and(description.not.is.null,description.neq.,or(description_'+target+'.is.null,description_'+target+'.eq.)))&limit=50'.replace(/ /g,''));
     if(!r.ok)throw Error('Translation lookup HTTP '+r.status);
