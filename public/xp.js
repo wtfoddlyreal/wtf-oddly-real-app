@@ -2,6 +2,23 @@
 const ranks=[[0,'Curious Mind'],[250,'Mystery Seeker'],[750,'Investigator'],[1500,'Truth Hunter'],[3000,'Mystery Expert'],[6000,'Elite Investigator'],[12000,'Oddly Real Legend'],[20000,'Master Investigator'],[35000,'Guardian of Truth']];
 const roles=['chat_moderator','moderator','content_manager','admin'];const thresholds=[6000,12000,20000,35000];
 const dict={en:['Ranks & XP','Join free to earn XP and apply to our team','Chat moderator','Community moderator','Content manager','Admin','Apply','Founder approval required; no automatic permissions','Leaderboard','Application','Applications','Accept candidacy','Reject','Accepted candidacy does not grant permissions','XP unavailable'],de:['Ränge & XP','Kostenlos beitreten, XP sammeln und fürs Team bewerben','Chat-Moderator','Community-Moderator','Content-Manager','Admin','Bewerben','Founder-Zustimmung nötig; keine automatischen Rechte','Bestenliste','Bewerbung','Bewerbungen','Kandidatur annehmen','Ablehnen','Annahme vergibt keine Rechte','XP nicht verfügbar'],tr:['Rütbeler ve XP','Ücretsiz katıl, XP kazan ve ekibimize başvur','Chat moderatörü','Topluluk moderatörü','İçerik yöneticisi','Admin','Başvur','Founder onayı gerekir; otomatik yetki verilmez','Liderlik tablosu','Başvuru','Başvurular','Adaylığı kabul et','Reddet','Adaylık kabulü yetki vermez','XP kullanılamıyor']};
+dict.ru = [
+  'Ранги и XP',
+  'Присоединяйтесь бесплатно, зарабатывайте XP и подавайте заявку в нашу команду',
+  'Модератор чата',
+  'Модератор сообщества',
+  'Контент-менеджер',
+  'Администратор',
+  'Подать заявку',
+  'Требуется одобрение основателя; права автоматически не предоставляются',
+  'Таблица лидеров',
+  'Заявка',
+  'Заявки',
+  'Одобрить кандидатуру',
+  'Отклонить',
+  'Одобрение кандидатуры не предоставляет прав',
+  'XP недоступны'
+];
 const t=i=>(dict[lang]||dict.en)[i];const el=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e};const btn=(txt,fn)=>{const b=el('button',txt);b.className='btn dark';b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message)}finally{b.disabled=false}};return b};const post=(url,data)=>api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 function rankList(){const d=el('details');d.append(el('summary',t(0)));ranks.forEach(([xp,name],i)=>{const p=el('p',`Level ${i+1} · ${name} · ${xp.toLocaleString()} XP`);if(i>=5)p.append(el('small',' — '+t(i-3)));d.append(p)});d.append(el('p',t(6)));return d}
 const panel=el('section');panel.className='xpPanel';document.querySelector('main').append(panel);const style=el('style');style.textContent='.xpPanel,.xpProfile{border:1px solid #8e773c;border-radius:12px;padding:14px;margin:14px 0;background:#14120f;color:#e8d49b}.xpPanel p,.xpProfile p{margin:8px 0}.xpProfile progress{width:100%;accent-color:#c9a64e}.xpPanel button,.xpProfile button{margin:5px}';document.head.append(style);
