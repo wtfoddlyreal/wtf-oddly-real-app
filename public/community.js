@@ -1,5 +1,22 @@
 (()=>{
 const labels={tr:['Canlı sohbet','Mesaj','Gönder','Gizli şikâyet','Şikâyet edilen kullanıcı','Olayı açıklayın','Gelen şikâyetler','İncele','Kapat','Gönderildi','İşlem başarısız','Sil','Henüz şikâyet yok','Yenile','Anonim bildirim. En az 10 karakter yazın.'],de:['Live-Chat','Nachricht','Senden','Vertrauliche Beschwerde','Gemeldeter Nutzer','Vorfall beschreiben','Eingegangene Beschwerden','Prüfen','Schließen','Gesendet','Fehler','Löschen','Keine Beschwerden','Aktualisieren','Anonyme Meldung. Mindestens 10 Zeichen.'],en:['Live chat','Message','Send','Confidential report','Reported user','Describe incident','Incoming reports','Review','Close','Sent','Request failed','Delete','No reports yet','Refresh','Anonymous report. At least 10 characters.']};
+labels.ru = [
+  'Живой чат',
+  'Сообщение',
+  'Отправить',
+  'Конфиденциальная жалоба',
+  'Пользователь, на которого подана жалоба',
+  'Опишите происшествие',
+  'Входящие жалобы',
+  'Рассмотреть',
+  'Закрыть',
+  'Отправлено',
+  'Ошибка запроса',
+  'Удалить',
+  'Пока нет жалоб',
+  'Обновить',
+  'Анонимная жалоба. Минимум 10 символов.'
+];
 const t=i=>(labels[typeof lang==='undefined'?'en':lang]||labels.en)[i];
 const e=(tag,txt)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;return n};
 const call=async(path,data)=>{const r=await fetch('/api/community/'+path,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!r.ok)throw Error(t(10)+' ('+r.status+')');return r.json()};
